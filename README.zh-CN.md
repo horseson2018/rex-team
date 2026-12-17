@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="./assets/logo.png" alt="Rex-Team Logo" width="112" />
+
 <h1>rex-team</h1>
 
 <p>
