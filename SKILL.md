@@ -208,6 +208,11 @@ done
 - **通道 1：派活 & 队友互聊（Manager → 员工 / 员工 ↔ 员工）**：
   - 使用 `<skill-dir>/scripts/rex-msg.sh <target_block_id> "[FROM <发信代号> (<发信block_id>)] [TO <收信代号>] <消息>"`
   - 自带**每目标窗格排队锁**（防止两名员工同一秒向第三人 `rex send` 拼成乱码）、单行清洗、以及**硬拦截**（自动拒绝发给自己 `$REX_BLOCK` 或发给 `$REX_TEAM_MANAGER_BLOCK`）。
+  - **Codex 等 TUI 防草稿滞留守则**：
+    - 严禁向**正在 `Working`（执行中）**的 `codex` 成员并发注入长消息（Codex 在 `Working` 期间 `Enter` 不会提交，长粘贴还会折叠为 `[Pasted Content ...]` 滞留在输入区成为残留草稿）。
+    - 上游成员（如 `researcher-1`）完成调研要交接给下游（如 `designer-1` / `developer-1`）时，若下游是 `codex` 或可能正忙，**优先通过 `rex-report.sh` 汇报给 Manager，待下游空闲后再由 Manager 统一精简派发**。
+    - 向 `codex` 发送较长派单后，建议 `rex capture -b "$target" --trim | tail -n 10` 核查是否已进入 `Working`；若仍停在输入框或出现 `[Pasted Content ...]`，补发一次 `rex send-key -b "$target" enter` 即可提交。
+    - 若发现某成员输入框残留已过时的未发送草稿，用 `ctrl+a` + `ctrl+k` + `ctrl+u` 安全清空（切勿连按 `ctrl+c` 以免误退进程）。
 - **通道 2：员工向 Manager 汇报（零打扰，绝对不碰 Manager 输入框！）**：
   - **严禁员工对 Manager 窗格执行 `rex send` 或 `rex-msg.sh`**，以免覆盖或提前提交用户正在 Manager 里打了一半的文字！
   - 员工汇报一律使用 Rex 原生 **OSC 7501 Program Status**（`id=rex-team`）：
@@ -250,7 +255,7 @@ Manager 统筹任务拆解、派活协调、进度巡检、人员增减以及开
 ### 5.1 派活、队友协同与后台静默收报
 - 派活前先取 `since=$(~/.agents/skills/rex-team/scripts/rex-wait.sh --now)`，再通过 `rex-msg.sh` 下发清晰的目标、验收标准与文件归属，避免并发改写同一文件。
 - 派完活后立即在**后台**跑一条 `~/.agents/skills/rex-team/scripts/rex-wait.sh --since "$since" --count 1 --timeout 300` 等待任意成员通过 `rex-report.sh` 回报；收到一条汇报处理完后，若还有其他成员在干活，记下新时间戳继续挂后台监听即可。
-- 鼓励队友之间直接通过 `rex-msg.sh` 生动协作（如 `developer-1` 问 `designer-1` 细节、做完直接喊 `tester-1` 来验货），关键里程碑通过 `rex-report.sh` 同步给 Manager。
+- 鼓励队友之间在**对方空闲时**直接通过 `rex-msg.sh` 生动协作（如 `developer-1` 问 `designer-1` 细节、做完直接喊 `tester-1` 来验货）；但若下游是 `codex` 或正处于 `Working` 状态，避免直接怼长消息，改为先 `rex-report.sh` 给 Manager，待下游空闲后由 Manager 统一精简派发并确认提交。关键里程碑通过 `rex-report.sh` 同步给 Manager。
 - 随时无打扰查看全队汇报快照或任一成员现场屏幕：
   ```bash
   ~/.agents/skills/rex-team/scripts/rex-wait.sh --snapshot

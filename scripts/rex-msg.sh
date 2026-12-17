@@ -17,11 +17,12 @@
 
 set -euo pipefail
 
-delay="${REX_MSG_DELAY:-0.25}"
+delay="${REX_MSG_DELAY:-}"
 post_enter_delay="${REX_MSG_POST_DELAY:-0.2}"
 lock_timeout="${REX_MSG_LOCK_TIMEOUT:-15}"
 send_enter=1
 allow_manager=0
+delay_explicit=0
 
 usage() {
   cat >&2 <<'EOF'
@@ -35,6 +36,7 @@ while [[ $# -gt 0 ]]; do
     --delay)
       [[ $# -ge 2 ]] || usage
       delay="$2"
+      delay_explicit=1
       shift 2
       ;;
     --no-enter)
@@ -136,6 +138,14 @@ printf '%s\n' "$$" > "$lock_dir/pid" 2>/dev/null || true
 printf '%s' "$clean_msg" | rex send -b "$target"
 
 if [[ "$send_enter" -eq 1 ]]; then
+  if [[ "$delay_explicit" -eq 0 && -z "$delay" ]]; then
+    # Give TUI agents (e.g. Codex) slightly more time to finish bracketed-paste handling on long messages.
+    if (( ${#clean_msg} >= 400 )); then
+      delay="0.55"
+    else
+      delay="0.25"
+    fi
+  fi
   sleep "$delay"
   rex send-key -b "$target" enter
   sleep "$post_enter_delay"
